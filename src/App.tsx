@@ -37,6 +37,7 @@ export const App: React.FC = () => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [appError, setAppError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [chartPreferredSource, setChartPreferredSource] = useState<string | null>(null);
 
   const refreshTables = useCallback(async () => {
     try {
@@ -75,6 +76,7 @@ export const App: React.FC = () => {
     try {
       const res = await duckdbManager.runQuery(sql);
       setQueryResult(res);
+      setChartPreferredSource('query');
       setQueryHistory((prev) => {
         const trimmed = sql.trim();
         const filtered = prev.filter((h) => h.sql !== trimmed);
@@ -350,6 +352,12 @@ export const App: React.FC = () => {
                   if (activeTable) loadProfile(activeTable);
                   refreshTables();
                 }}
+                onOpenChart={() => {
+                  if (activeTable) {
+                    setChartPreferredSource(`table:${activeTable}`);
+                  }
+                  setActiveTab('chart');
+                }}
               />
             )}
 
@@ -385,7 +393,12 @@ export const App: React.FC = () => {
                   </div>
                 }
               >
-                <ChartBuilderTab queryResult={queryResult} />
+                <ChartBuilderTab
+                  queryResult={queryResult}
+                  tables={tables}
+                  activeTable={activeTable}
+                  chartPreferredSource={chartPreferredSource}
+                />
               </Suspense>
             )}
           </div>
