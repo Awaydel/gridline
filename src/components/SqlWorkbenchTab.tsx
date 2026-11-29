@@ -18,6 +18,8 @@ import {
   Trash2,
   Maximize2,
   Minimize2,
+  ListTree,
+  X,
 } from 'lucide-react';
 import { QueryResult, TableMetadata, duckdbManager } from '../lib/duckdb';
 
@@ -59,6 +61,9 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
   const [sortDir, setSortDir] = useState<SortDirection>(null);
   const [copiedSql, setCopiedSql] = useState(false);
   const [expandedEditor, setExpandedEditor] = useState(false);
+  const [explainOutput, setExplainOutput] = useState<{ text: string; durationMs: number } | null>(null);
+  const [explainError, setExplainError] = useState<string | null>(null);
+  const [isExplaining, setIsExplaining] = useState(false);
   const pageSize = 50;
 
   const sqlQueryRef = useRef(sqlQuery);
@@ -161,7 +166,24 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
   const handleRun = () => {
     if (!sqlQuery.trim()) return;
     setCurrentPage(1);
+    setExplainError(null);
     onRunQuery(sqlQuery);
+  };
+
+  const handleExplain = async () => {
+    if (!sqlQuery.trim()) return;
+    setIsExplaining(true);
+    setExplainError(null);
+    try {
+      const res = await duckdbManager.explainQuery(sqlQuery);
+      setExplainOutput({ text: res.planText, durationMs: res.durationMs });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setExplainError(msg);
+      setExplainOutput(null);
+    } finally {
+      setIsExplaining(false);
+    }
   };
 
   const handleCopySql = async () => {
@@ -309,6 +331,17 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
 
             <button
               type="button"
+              onClick={handleExplain}
+              disabled={isExplaining || isRunningQuery || !sqlQuery.trim()}
+              title="Показать план выполнения запроса (EXPLAIN)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <ListTree className="w-3.5 h-3.5 text-zinc-500" />
+              <span>{isExplaining ? 'План...' : 'План'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleRun}
               disabled={isRunningQuery || !sqlQuery.trim()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer disabled:opacity-50"
@@ -360,10 +393,30 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
       </div>
 
       {/* Ошибка SQL */}
-      {queryError && (
+      {(queryError || explainError) && (
         <div className="mx-4 my-2 p-3 rounded border border-rose-200 bg-rose-50 text-rose-800 text-xs font-mono flex items-start gap-2 shrink-0">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <div className="overflow-x-auto whitespace-pre-wrap">{queryError}</div>
+          <div className="overflow-x-auto whitespace-pre-wrap">{queryError || explainError}</div>
+        </div>
+      )}
+
+      {/* План выполнения запроса (EXPLAIN) */}
+      {explainOutput && (
+        <div className="mx-4 my-2 rounded border border-zinc-200 bg-zinc-50 shrink-0 overflow-hidden">
+          <div className="px-3 py-1.5 border-b border-zinc-200 bg-zinc-100/70 flex items-center justify-between text-[11px] font-mono text-zinc-700">
+            <span>План выполнения (EXPLAIN) · {explainOutput.durationMs} мс</span>
+            <button
+              type="button"
+              onClick={() => setExplainOutput(null)}
+              className="p-0.5 rounded hover:bg-zinc-200 text-zinc-500 cursor-pointer"
+              aria-label="Закрыть план запроса"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <pre className="p-3 text-[11px] font-mono text-zinc-800 overflow-auto max-h-44 leading-[1.35] whitespace-pre">
+            {explainOutput.text}
+          </pre>
         </div>
       )}
 

@@ -7,6 +7,7 @@ import {
   serializeCsv,
   serializeJson,
   triggerFileDownload,
+  buildExplainSql,
 } from './formatters';
 
 export interface ColumnMetadata {
@@ -62,6 +63,7 @@ class DuckDBManager {
   private db: duckdb.AsyncDuckDB | null = null;
   private isInitializing = false;
   private initPromise: Promise<duckdb.AsyncDuckDB> | null = null;
+  private undoSnapshots = new Map<string, string>();
 
   public async getDB(): Promise<duckdb.AsyncDuckDB> {
     if (this.db) {
@@ -174,7 +176,7 @@ class DuckDBManager {
 
     for (const row of showRes.rows) {
       const tableName = String(row.name || Object.values(row)[0]);
-      if (!tableName) continue;
+      if (!tableName || tableName.startsWith('__gridline_undo_')) continue;
       const qTable = quoteIdent(tableName);
 
       try {
@@ -203,6 +205,11 @@ class DuckDBManager {
 
   public async dropTable(tableName: string): Promise<void> {
     await this.runQuery(`DROP TABLE IF EXISTS ${quoteIdent(tableName)};`);
+    const snapName = this.undoSnapshots.get(tableName);
+    if (snapName) {
+      await this.runQuery(`DROP TABLE IF EXISTS ${quoteIdent(snapName)};`);
+      this.undoSnapshots.delete(tableName);
+    }
   }
 
   public async getTablePreview(tableName: string, limit = 25): Promise<QueryResult> {
@@ -340,13 +347,49 @@ class DuckDBManager {
     };
   }
 
-  public async applyCleaningAction(tableName: string, action: CleaningActionType): Promise<void> {
+  public async explainQuery(sql: string): Promise<{ planText: string; durationMs: number }> {
+    const explainSql = buildExplainSql(sql);
+    if (!explainSql) {
+      throw new Error('Введите SQL-запрос для построения плана.');
+    }
+    const res = await this.runQuery(`${explainSql};`);
+    const lines = res.rows
+      .map((row) => String(row.explain_value ?? Object.values(row).join(' ')))
+      .filter(Boolean);
+    return {
+      planText: lines.join('\n') || 'План выполнения пуст.',
+      durationMs: res.durationMs,
+    };
+  }
+
+  public hasUndoSnapshot(tableName: string): boolean {
+    return this.undoSnapshots.has(tableName);
+  }
+
+  public async undoLastCleaning(tableName: string): Promise<void> {
+    const snapName = this.undoSnapshots.get(tableName);
+    if (!snapName) return;
     const qTable = quoteIdent(tableName);
+    const qSnap = quoteIdent(snapName);
+    await this.runQuery(`CREATE OR REPLACE TABLE ${qTable} AS SELECT * FROM ${qSnap};`);
+    await this.runQuery(`DROP TABLE IF EXISTS ${qSnap};`);
+    this.undoSnapshots.delete(tableName);
+  }
+
+  public async applyCleaningAction(tableName: string, action: CleaningActionType): Promise<string> {
+    const qTable = quoteIdent(tableName);
+    const snapName = `__gridline_undo_${sanitizeTableName(tableName)}`;
+    const qSnap = quoteIdent(snapName);
+
+    // Обычная таблица в :memory: (а не TEMP), так как runQuery использует отдельные соединения
+    await this.runQuery(`CREATE OR REPLACE TABLE ${qSnap} AS SELECT * FROM ${qTable};`);
+    this.undoSnapshots.set(tableName, snapName);
+
+    let executedSql = '';
     switch (action) {
       case 'remove_duplicates': {
-        await this.runQuery(
-          `CREATE OR REPLACE TABLE ${qTable} AS SELECT DISTINCT * FROM ${qTable};`
-        );
+        executedSql = `CREATE OR REPLACE TABLE ${qTable} AS SELECT DISTINCT * FROM ${qTable};`;
+        await this.runQuery(executedSql);
         break;
       }
       case 'drop_nulls': {
@@ -354,9 +397,8 @@ class DuckDBManager {
         const colNames = descRes.rows.map((r) => `${quoteIdent(String(r.column_name))} IS NOT NULL`);
         if (colNames.length > 0) {
           const whereClause = colNames.join(' AND ');
-          await this.runQuery(
-            `CREATE OR REPLACE TABLE ${qTable} AS SELECT * FROM ${qTable} WHERE ${whereClause};`
-          );
+          executedSql = `CREATE OR REPLACE TABLE ${qTable} AS SELECT * FROM ${qTable} WHERE ${whereClause};`;
+          await this.runQuery(executedSql);
         }
         break;
       }
@@ -371,12 +413,13 @@ class DuckDBManager {
           }
           return qCol;
         });
-        await this.runQuery(
-          `CREATE OR REPLACE TABLE ${qTable} AS SELECT ${expressions.join(', ')} FROM ${qTable};`
-        );
+        executedSql = `CREATE OR REPLACE TABLE ${qTable} AS SELECT ${expressions.join(', ')} FROM ${qTable};`;
+        await this.runQuery(executedSql);
         break;
       }
     }
+
+    return executedSql;
   }
 
   public async exportTableToCsv(tableName: string): Promise<void> {

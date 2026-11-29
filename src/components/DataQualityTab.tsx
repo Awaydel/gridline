@@ -17,6 +17,7 @@ import {
   Check,
   Eye,
   BarChart,
+  RotateCcw,
 } from 'lucide-react';
 
 interface DataQualityTabProps {
@@ -35,6 +36,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
   const [cleaningAction, setCleaningAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [lastActionNote, setLastActionNote] = useState<string | null>(null);
+  const [lastExecutedSql, setLastExecutedSql] = useState<string | null>(null);
   const [subView, setSubView] = useState<ProfileSubView>('stats');
   const [previewData, setPreviewData] = useState<QueryResult | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -82,13 +84,30 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
       setActionError(null);
       setLastActionNote(null);
       setCleaningAction(action);
-      await duckdbManager.applyCleaningAction(profile.tableName, action);
+      const sql = await duckdbManager.applyCleaningAction(profile.tableName, action);
       const updated = await duckdbManager.getTableProfile(profile.tableName);
       const delta =
         updated.totalRows !== prevRows
           ? ` (${prevRows} → ${updated.totalRows} стр.)`
           : '';
       setLastActionNote(`${label}${delta}`);
+      setLastExecutedSql(sql || null);
+      onRefreshProfile();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setActionError(msg);
+    } finally {
+      setCleaningAction(null);
+    }
+  };
+
+  const handleUndo = async () => {
+    try {
+      setActionError(null);
+      setCleaningAction('undo');
+      await duckdbManager.undoLastCleaning(profile.tableName);
+      setLastActionNote('Изменения отменены');
+      setLastExecutedSql(null);
       onRefreshProfile();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -251,6 +270,19 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
             <span>Убрать пробелы по краям</span>
           </button>
 
+          {duckdbManager.hasUndoSnapshot(profile.tableName) && (
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={isLoading || cleaningAction !== null}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 transition-colors cursor-pointer disabled:opacity-40"
+              title="Вернуть таблицу к состоянию до последнего действия очистки"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Отменить</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-1.5 sm:ml-auto">
             <button
               type="button"
@@ -272,6 +304,12 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
             </button>
           </div>
         </div>
+
+        {lastExecutedSql && (
+          <div className="px-2.5 py-1.5 rounded bg-zinc-50 border border-zinc-200 text-[11px] font-mono text-zinc-600 truncate" title={lastExecutedSql}>
+            SQL: {lastExecutedSql}
+          </div>
+        )}
       </div>
 
       {/* Таблица статистики / Предпросмотра строк */}

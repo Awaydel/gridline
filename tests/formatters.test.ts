@@ -9,6 +9,7 @@ import {
   serializeJson,
   hasOuterWhitespace,
   formatCompactNumber,
+  buildExplainSql,
 } from '../src/lib/formatters.ts';
 
 describe('SQL quoting helpers', () => {
@@ -78,5 +79,11 @@ describe('UI formatting helpers', () => {
     assert.equal(formatCompactNumber(1_200_000), '1.2 млн');
     assert.equal(formatCompactNumber(580_000), '580 тыс.');
     assert.equal(formatCompactNumber(2500), '2\u00a0500');
+  });
+
+  it('builds EXPLAIN SQL without double prefix or trailing semicolons', () => {
+    assert.equal(buildExplainSql('SELECT * FROM orders;'), 'EXPLAIN SELECT * FROM orders');
+    assert.equal(buildExplainSql('EXPLAIN SELECT 1; '), 'EXPLAIN SELECT 1');
+    assert.equal(buildExplainSql('   '), '');
   });
 });
