@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import {
   duckdbManager,
   TableMetadata,
@@ -9,10 +9,16 @@ import { ORDERS_CSV, CUSTOMERS_CSV } from './data/samples';
 import { Header } from './components/Header';
 import { SchemaSidebar } from './components/SchemaSidebar';
 import { DataQualityTab } from './components/DataQualityTab';
-import { SqlWorkbenchTab, QueryHistoryItem } from './components/SqlWorkbenchTab';
-import { ChartBuilderTab } from './components/ChartBuilderTab';
+import type { QueryHistoryItem } from './components/SqlWorkbenchTab';
 import { FileDropOverlay } from './components/FileDropOverlay';
 import { BarChart2, Loader2, AlertCircle, X, Terminal, TableProperties, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+
+const SqlWorkbenchTab = lazy(() =>
+  import('./components/SqlWorkbenchTab').then((m) => ({ default: m.SqlWorkbenchTab }))
+);
+const ChartBuilderTab = lazy(() =>
+  import('./components/ChartBuilderTab').then((m) => ({ default: m.ChartBuilderTab }))
+);
 
 type TabType = 'quality' | 'sql' | 'chart';
 
@@ -348,20 +354,40 @@ export const App: React.FC = () => {
             )}
 
             {activeTab === 'sql' && (
-              <SqlWorkbenchTab
-                tables={tables}
-                activeTable={activeTable}
-                queryResult={queryResult}
-                queryError={queryError}
-                isRunningQuery={isRunningQuery}
-                onRunQuery={executeQuery}
-                sqlQuery={sqlQuery}
-                setSqlQuery={setSqlQuery}
-                queryHistory={queryHistory}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center text-xs font-mono text-zinc-400 gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Загрузка SQL-редактора...</span>
+                  </div>
+                }
+              >
+                <SqlWorkbenchTab
+                  tables={tables}
+                  activeTable={activeTable}
+                  queryResult={queryResult}
+                  queryError={queryError}
+                  isRunningQuery={isRunningQuery}
+                  onRunQuery={executeQuery}
+                  sqlQuery={sqlQuery}
+                  setSqlQuery={setSqlQuery}
+                  queryHistory={queryHistory}
+                />
+              </Suspense>
             )}
 
-            {activeTab === 'chart' && <ChartBuilderTab queryResult={queryResult} />}
+            {activeTab === 'chart' && (
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center text-xs font-mono text-zinc-400 gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Загрузка графиков...</span>
+                  </div>
+                }
+              >
+                <ChartBuilderTab queryResult={queryResult} />
+              </Suspense>
+            )}
           </div>
         </main>
       </div>

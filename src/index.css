@@ -16,6 +16,13 @@
     font-family: var(--font-mono);
     font-feature-settings: "tnum" 1;
   }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
 }
 
 /* Custom scrollbars for data tables and editor */
