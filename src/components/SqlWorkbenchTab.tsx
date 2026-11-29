@@ -414,7 +414,7 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <pre className="p-3 text-[11px] font-mono text-zinc-800 overflow-auto max-h-44 leading-relaxed">
+          <pre className="p-3 text-[11px] font-mono text-zinc-800 overflow-auto max-h-44 leading-[1.35] whitespace-pre">
             {explainOutput.text}
           </pre>
         </div>

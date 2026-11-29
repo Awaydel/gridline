@@ -205,6 +205,11 @@ class DuckDBManager {
 
   public async dropTable(tableName: string): Promise<void> {
     await this.runQuery(`DROP TABLE IF EXISTS ${quoteIdent(tableName)};`);
+    const snapName = this.undoSnapshots.get(tableName);
+    if (snapName) {
+      await this.runQuery(`DROP TABLE IF EXISTS ${quoteIdent(snapName)};`);
+      this.undoSnapshots.delete(tableName);
+    }
   }
 
   public async getTablePreview(tableName: string, limit = 25): Promise<QueryResult> {
@@ -366,8 +371,8 @@ class DuckDBManager {
     if (!snapName) return;
     const qTable = quoteIdent(tableName);
     const qSnap = quoteIdent(snapName);
-    await this.runQuery(`CREATE OR REPLACE TABLE ${qTable} AS SELECT * FROM temp.${qSnap};`);
-    await this.runQuery(`DROP TABLE IF EXISTS temp.${qSnap};`);
+    await this.runQuery(`CREATE OR REPLACE TABLE ${qTable} AS SELECT * FROM ${qSnap};`);
+    await this.runQuery(`DROP TABLE IF EXISTS ${qSnap};`);
     this.undoSnapshots.delete(tableName);
   }
 
@@ -376,7 +381,8 @@ class DuckDBManager {
     const snapName = `__gridline_undo_${sanitizeTableName(tableName)}`;
     const qSnap = quoteIdent(snapName);
 
-    await this.runQuery(`CREATE OR REPLACE TEMP TABLE ${qSnap} AS SELECT * FROM ${qTable};`);
+    // Обычная таблица в :memory: (а не TEMP), так как runQuery использует отдельные соединения
+    await this.runQuery(`CREATE OR REPLACE TABLE ${qSnap} AS SELECT * FROM ${qTable};`);
     this.undoSnapshots.set(tableName, snapName);
 
     let executedSql = '';
