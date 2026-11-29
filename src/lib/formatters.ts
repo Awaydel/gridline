@@ -84,3 +84,27 @@ export function triggerFileDownload(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Проверяет, содержит ли строковое значение лишние пробелы в начале или конце.
+ */
+export function hasOuterWhitespace(val: unknown): boolean {
+  return typeof val === 'string' && val.length > 0 && val !== val.trim();
+}
+
+/**
+ * Форматирует крупные числа на осях графиков в компактный вид (тыс., млн).
+ */
+export function formatCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) {
+    const num = value / 1_000_000;
+    return `${Number.isInteger(num) ? num : Number(num.toFixed(1))} млн`;
+  }
+  if (abs >= 10_000) {
+    const num = value / 1_000;
+    return `${Number.isInteger(num) ? num : Number(num.toFixed(1))} тыс.`;
+  }
+  return value.toLocaleString('ru-RU');
+}
