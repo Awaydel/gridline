@@ -205,6 +205,10 @@ class DuckDBManager {
     await this.runQuery(`DROP TABLE IF EXISTS ${quoteIdent(tableName)};`);
   }
 
+  public async getTablePreview(tableName: string, limit = 25): Promise<QueryResult> {
+    return this.runQuery(`SELECT * FROM ${quoteIdent(tableName)} LIMIT ${limit};`);
+  }
+
   public async registerAndLoadFile(file: File): Promise<string> {
     const db = await this.getDB();
     const sanitizedName = sanitizeTableName(file.name);

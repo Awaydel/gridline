@@ -13,6 +13,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Copy,
+  Check,
+  Trash2,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { QueryResult, TableMetadata, duckdbManager } from '../lib/duckdb';
 
@@ -52,6 +57,8 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
   const [showHistory, setShowHistory] = useState(false);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDirection>(null);
+  const [copiedSql, setCopiedSql] = useState(false);
+  const [expandedEditor, setExpandedEditor] = useState(false);
   const pageSize = 50;
 
   const sqlQueryRef = useRef(sqlQuery);
@@ -157,6 +164,17 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
     onRunQuery(sqlQuery);
   };
 
+  const handleCopySql = async () => {
+    if (!sqlQuery.trim()) return;
+    try {
+      await navigator.clipboard.writeText(sqlQuery);
+      setCopiedSql(true);
+      setTimeout(() => setCopiedSql(false), 1500);
+    } catch {
+      // Игнорируем ошибку буфера обмена в ограниченных окружениях
+    }
+  };
+
   const handleExportResult = (format: 'csv' | 'json') => {
     if (!queryResult || queryResult.rows.length === 0) return;
     if (format === 'json') {
@@ -232,7 +250,7 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {queryHistory.length > 0 && (
               <button
                 type="button"
@@ -248,7 +266,44 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
               </button>
             )}
 
-            <span className="text-[11px] text-zinc-400 font-mono hidden sm:inline">
+            <button
+              type="button"
+              onClick={handleCopySql}
+              disabled={!sqlQuery.trim()}
+              title="Копировать SQL"
+              className="p-1.5 rounded border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 cursor-pointer disabled:opacity-40"
+            >
+              {copiedSql ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSqlQuery('')}
+              disabled={!sqlQuery}
+              title="Очистить редактор"
+              className="p-1.5 rounded border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 cursor-pointer disabled:opacity-40"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setExpandedEditor((v) => !v)}
+              title={expandedEditor ? 'Свернуть редактор' : 'Увеличить редактор'}
+              className="p-1.5 rounded border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 cursor-pointer"
+            >
+              {expandedEditor ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <span className="text-[11px] text-zinc-400 font-mono hidden md:inline px-1">
               Ctrl+Enter
             </span>
 
@@ -290,7 +345,7 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
         <div className="rounded border border-zinc-200 overflow-hidden bg-zinc-50 text-xs font-mono">
           <CodeMirror
             value={sqlQuery}
-            height="155px"
+            height={expandedEditor ? '270px' : '155px'}
             extensions={editorExtensions}
             onChange={(val) => setSqlQuery(val)}
             basicSetup={{

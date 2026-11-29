@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { TableProfile, CleaningActionType, duckdbManager } from '../lib/duckdb';
+import React, { useState, useEffect } from 'react';
+import {
+  TableProfile,
+  CleaningActionType,
+  QueryResult,
+  duckdbManager,
+} from '../lib/duckdb';
+import { hasOuterWhitespace } from '../lib/formatters';
 import {
   Download,
   RefreshCw,
@@ -9,6 +15,8 @@ import {
   AlertCircle,
   Table2,
   Check,
+  Eye,
+  BarChart,
 } from 'lucide-react';
 
 interface DataQualityTabProps {
@@ -16,6 +24,8 @@ interface DataQualityTabProps {
   isLoading: boolean;
   onRefreshProfile: () => void;
 }
+
+type ProfileSubView = 'stats' | 'preview';
 
 export const DataQualityTab: React.FC<DataQualityTabProps> = ({
   profile,
@@ -25,6 +35,34 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
   const [cleaningAction, setCleaningAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [lastActionNote, setLastActionNote] = useState<string | null>(null);
+  const [subView, setSubView] = useState<ProfileSubView>('stats');
+  const [previewData, setPreviewData] = useState<QueryResult | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!profile) {
+      setPreviewData(null);
+      return;
+    }
+
+    setIsLoadingPreview(true);
+    duckdbManager
+      .getTablePreview(profile.tableName, 25)
+      .then((res) => {
+        if (active) setPreviewData(res);
+      })
+      .catch(() => {
+        if (active) setPreviewData(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingPreview(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [profile]);
 
   if (!profile) {
     return (
@@ -39,12 +77,18 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
   }
 
   const handleAction = async (action: CleaningActionType, label: string) => {
+    const prevRows = profile.totalRows;
     try {
       setActionError(null);
       setLastActionNote(null);
       setCleaningAction(action);
       await duckdbManager.applyCleaningAction(profile.tableName, action);
-      setLastActionNote(`Выполнено: ${label} («${profile.tableName}»)`);
+      const updated = await duckdbManager.getTableProfile(profile.tableName);
+      const delta =
+        updated.totalRows !== prevRows
+          ? ` (${prevRows} → ${updated.totalRows} стр.)`
+          : '';
+      setLastActionNote(`${label}${delta}`);
       onRefreshProfile();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -171,7 +215,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => handleAction('remove_duplicates', 'удалены полные дубликаты')}
+            onClick={() => handleAction('remove_duplicates', 'Дубликаты удалены')}
             disabled={isLoading || profile.duplicateRows === 0 || cleaningAction !== null}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title="CREATE OR REPLACE TABLE ... AS SELECT DISTINCT *"
@@ -187,7 +231,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
 
           <button
             type="button"
-            onClick={() => handleAction('drop_nulls', 'удалены строки с NULL')}
+            onClick={() => handleAction('drop_nulls', 'Строки с NULL удалены')}
             disabled={isLoading || profile.missingCellsCount === 0 || cleaningAction !== null}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             title="Удалить строки, где хотя бы одно поле равно NULL"
@@ -198,7 +242,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
 
           <button
             type="button"
-            onClick={() => handleAction('trim_whitespace', 'удалены пробелы по краям строк')}
+            onClick={() => handleAction('trim_whitespace', 'Лишние пробелы обрезаны')}
             disabled={isLoading || cleaningAction !== null}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40"
             title="TRIM() для всех строковых колонок (VARCHAR)"
@@ -230,97 +274,188 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
         </div>
       </div>
 
-      {/* Статистика по колонкам */}
+      {/* Таблица статистики / Предпросмотра строк */}
       <div className="rounded border border-zinc-200 bg-white overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
-          <span className="text-xs font-medium text-zinc-800">
-            Профиль колонок (DuckDB SUMMARIZE)
-          </span>
+        <div className="px-3 py-2 border-b border-zinc-200 bg-zinc-50 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1 bg-white p-0.5 rounded border border-zinc-200">
+            <button
+              type="button"
+              onClick={() => setSubView('stats')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                subView === 'stats'
+                  ? 'bg-zinc-900 text-white'
+                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+              }`}
+            >
+              <BarChart className="w-3.5 h-3.5" />
+              <span>Статистика колонок</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubView('preview')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                subView === 'preview'
+                  ? 'bg-zinc-900 text-white'
+                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Первые 25 строк</span>
+            </button>
+          </div>
+
           <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
-            {profile.columns.length} кол.
+            {subView === 'stats'
+              ? `${profile.columns.length} кол. (DuckDB SUMMARIZE)`
+              : `${previewData?.rows.length ?? 0} из ${profile.totalRows} стр.`}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 font-mono">
-                <th className="py-2 px-3">Колонка</th>
-                <th className="py-2 px-3">Тип</th>
-                <th className="py-2 px-3 text-right">NULL</th>
-                <th className="py-2 px-3 text-right">Уникальных</th>
-                <th className="py-2 px-3 text-right">Мин</th>
-                <th className="py-2 px-3 text-right">Медиана (p50)</th>
-                <th className="py-2 px-3 text-right">Среднее</th>
-                <th className="py-2 px-3 text-right">Макс</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 font-mono text-zinc-800">
-              {profile.columns.map((col) => {
-                const fillWidth = Math.max(0, Math.min(100, 100 - col.nullPercentage));
-                return (
-                  <tr key={col.columnName} className="hover:bg-zinc-50/80 transition-colors">
-                    <td className="py-2 px-3 font-medium text-zinc-900">{col.columnName}</td>
-                    <td className="py-2 px-3 text-zinc-500 text-[11px]">
-                      <span className="px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200">
-                        {col.columnType}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-right tabular-nums">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        <span
-                          className={
-                            col.nullCount > 0 ? 'text-amber-700 font-medium' : 'text-zinc-500'
-                          }
-                        >
-                          {col.nullCount} ({col.nullPercentage}%)
+        {subView === 'stats' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 font-mono">
+                  <th className="py-2 px-3">Колонка</th>
+                  <th className="py-2 px-3">Тип</th>
+                  <th className="py-2 px-3 text-right">NULL</th>
+                  <th className="py-2 px-3 text-right">Уникальных</th>
+                  <th className="py-2 px-3 text-right">Мин</th>
+                  <th className="py-2 px-3 text-right">Медиана (p50)</th>
+                  <th className="py-2 px-3 text-right">Среднее</th>
+                  <th className="py-2 px-3 text-right">Макс</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 font-mono text-zinc-800">
+                {profile.columns.map((col) => {
+                  const fillWidth = Math.max(0, Math.min(100, 100 - col.nullPercentage));
+                  return (
+                    <tr key={col.columnName} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="py-2 px-3 font-medium text-zinc-900">{col.columnName}</td>
+                      <td className="py-2 px-3 text-zinc-500 text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200">
+                          {col.columnType}
                         </span>
-                        <span
-                          className="w-10 h-1.5 bg-zinc-100 rounded-full overflow-hidden hidden md:inline-block"
-                          title={`Заполнено ${fillWidth.toFixed(1)}%`}
-                        >
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums">
+                        <div className="inline-flex items-center justify-end gap-2">
                           <span
-                            className={`block h-full ${
-                              col.nullCount > 0 ? 'bg-amber-500' : 'bg-zinc-400'
-                            }`}
-                            style={{ width: `${fillWidth}%` }}
-                          />
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-2 px-3 text-right tabular-nums text-zinc-700">
-                      {col.approxUnique.toLocaleString('ru-RU')}
-                    </td>
-                    <td
-                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
-                      title={formatVal(col.min)}
-                    >
-                      {formatVal(col.min)}
-                    </td>
-                    <td
-                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
-                      title={formatVal(col.q50)}
-                    >
-                      {formatVal(col.q50)}
-                    </td>
-                    <td
-                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
-                      title={formatVal(col.avg)}
-                    >
-                      {formatVal(col.avg)}
-                    </td>
-                    <td
-                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
-                      title={formatVal(col.max)}
-                    >
-                      {formatVal(col.max)}
-                    </td>
+                            className={
+                              col.nullCount > 0 ? 'text-amber-700 font-medium' : 'text-zinc-500'
+                            }
+                          >
+                            {col.nullCount} ({col.nullPercentage}%)
+                          </span>
+                          <span
+                            className="w-10 h-1.5 bg-zinc-100 rounded-full overflow-hidden hidden md:inline-block"
+                            title={`Заполнено ${fillWidth.toFixed(1)}%`}
+                          >
+                            <span
+                              className={`block h-full ${
+                                col.nullCount > 0 ? 'bg-amber-500' : 'bg-zinc-400'
+                              }`}
+                              style={{ width: `${fillWidth}%` }}
+                            />
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums text-zinc-700">
+                        {col.approxUnique.toLocaleString('ru-RU')}
+                      </td>
+                      <td
+                        className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
+                        title={formatVal(col.min)}
+                      >
+                        {formatVal(col.min)}
+                      </td>
+                      <td
+                        className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
+                        title={formatVal(col.q50)}
+                      >
+                        {formatVal(col.q50)}
+                      </td>
+                      <td
+                        className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
+                        title={formatVal(col.avg)}
+                      >
+                        {formatVal(col.avg)}
+                      </td>
+                      <td
+                        className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
+                        title={formatVal(col.max)}
+                      >
+                        {formatVal(col.max)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            {isLoadingPreview ? (
+              <div className="p-6 text-center text-xs font-mono text-zinc-400">
+                Загрузка строк...
+              </div>
+            ) : !previewData || previewData.rows.length === 0 ? (
+              <div className="p-6 text-center text-xs font-mono text-zinc-400">
+                Таблица пуста
+              </div>
+            ) : (
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-600 font-mono">
+                    <th className="py-2 px-3 border-r border-zinc-200 w-10 text-center text-zinc-400">
+                      #
+                    </th>
+                    {previewData.columns.map((col) => (
+                      <th key={col} className="py-2 px-3 border-r border-zinc-200 whitespace-nowrap">
+                        {col}
+                      </th>
+                    ))}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 font-mono text-zinc-800">
+                  {previewData.rows.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-zinc-50/80 transition-colors">
+                      <td className="py-1.5 px-3 border-r border-zinc-100 text-center text-[10px] text-zinc-400 tabular-nums">
+                        {idx + 1}
+                      </td>
+                      {previewData.columns.map((col) => {
+                        const val = row[col];
+                        const isNull = val === null || val === undefined;
+                        const dirtySpaces = !isNull && hasOuterWhitespace(val);
+                        const text = isNull ? 'NULL' : String(val);
+
+                        return (
+                          <td
+                            key={col}
+                            className={`py-1.5 px-3 border-r border-zinc-100 whitespace-nowrap tabular-nums max-w-[220px] truncate ${
+                              isNull
+                                ? 'text-zinc-300 italic'
+                                : dirtySpaces
+                                ? 'bg-amber-50/80 text-amber-900'
+                                : ''
+                            }`}
+                            title={
+                              dirtySpaces
+                                ? `Лишние пробелы по краям: "${text}"`
+                                : text
+                            }
+                          >
+                            {dirtySpaces ? `"${text}"` : text}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

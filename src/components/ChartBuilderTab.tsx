@@ -23,6 +23,7 @@ import {
   PieChart as PieIcon,
 } from 'lucide-react';
 import { QueryResult } from '../lib/duckdb';
+import { formatCompactNumber } from '../lib/formatters';
 
 interface ChartBuilderTabProps {
   queryResult: QueryResult | null;
@@ -50,6 +51,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
   const [yAxisCol, setYAxisCol] = useState<string>('');
   const [aggregation, setAggregation] = useState<AggregationMode>('auto');
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [hideNullCategories, setHideNullCategories] = useState<boolean>(false);
 
   const columns = queryResult?.columns ?? [];
   const rows = queryResult?.rows ?? [];
@@ -137,6 +139,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
         });
     }
 
+    if (hideNullCategories) {
+      result = result.filter((item) => item[xAxisCol] !== 'NULL');
+    }
+
     if (sortOrder === 'desc') {
       result.sort((a, b) => Number(b[yAxisCol]) - Number(a[yAxisCol]));
     } else if (sortOrder === 'asc') {
@@ -144,7 +150,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
     }
 
     return result;
-  }, [rows, xAxisCol, yAxisCol, aggregation, sortOrder]);
+  }, [rows, xAxisCol, yAxisCol, aggregation, sortOrder, hideNullCategories]);
 
   if (!queryResult || rows.length === 0) {
     return (
@@ -275,6 +281,16 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
             </select>
           </div>
 
+          <label className="inline-flex items-center gap-1.5 text-xs text-zinc-600 cursor-pointer select-none px-1">
+            <input
+              type="checkbox"
+              checked={hideNullCategories}
+              onChange={(e) => setHideNullCategories(e.target.checked)}
+              className="rounded border-zinc-300 text-blue-600 focus:ring-0 cursor-pointer"
+            />
+            <span>Скрыть NULL</span>
+          </label>
+
           <span className="text-[11px] font-mono text-zinc-400 hidden xl:inline tabular-nums">
             {chartData.length} точек
           </span>
@@ -291,7 +307,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
           <div className="flex-1 w-full min-w-0 h-[380px] min-h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
               {chartType === 'bar' ? (
-                <BarChart data={chartData} margin={{ top: 10, right: 16, left: 10, bottom: 50 }}>
+                <BarChart data={chartData} margin={{ top: 10, right: 16, left: 12, bottom: 50 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" vertical={false} />
                   <XAxis
                     dataKey={xAxisCol}
@@ -300,8 +316,17 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                     angle={-25}
                     textAnchor="end"
                   />
-                  <YAxis tick={{ fontSize: 11, fill: '#71717a' }} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => formatCompactNumber(Number(v))}
+                    width={78}
+                  />
                   <Tooltip
+                    cursor={{ fill: '#f4f4f5' }}
+                    formatter={(value) => [
+                      typeof value === 'number' ? value.toLocaleString('ru-RU') : String(value ?? ''),
+                      yAxisCol,
+                    ]}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       border: '1px solid #e4e4e7',
@@ -310,20 +335,28 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                       fontFamily: 'monospace',
                     }}
                   />
-                  <Bar dataKey={yAxisCol} fill={ACCENT_COLOR} radius={[2, 2, 0, 0]} />
+                  <Bar dataKey={yAxisCol} fill={ACCENT_COLOR} radius={[3, 3, 0, 0]} />
                 </BarChart>
               ) : chartType === 'line' ? (
-                <LineChart data={chartData} margin={{ top: 10, right: 20, left: 20, bottom: 45 }}>
+                <LineChart data={chartData} margin={{ top: 10, right: 16, left: 12, bottom: 50 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" vertical={false} />
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
-                    interval="preserveStartEnd"
-                    angle={-20}
+                    interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
+                    angle={-25}
                     textAnchor="end"
                   />
-                  <YAxis tick={{ fontSize: 11, fill: '#71717a' }} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => formatCompactNumber(Number(v))}
+                    width={78}
+                  />
                   <Tooltip
+                    formatter={(value) => [
+                      typeof value === 'number' ? value.toLocaleString('ru-RU') : String(value ?? ''),
+                      yAxisCol,
+                    ]}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       border: '1px solid #e4e4e7',
@@ -342,17 +375,25 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   />
                 </LineChart>
               ) : chartType === 'area' ? (
-                <AreaChart data={chartData} margin={{ top: 10, right: 20, left: 20, bottom: 45 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 12, bottom: 50 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" vertical={false} />
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
-                    interval="preserveStartEnd"
-                    angle={-20}
+                    interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
+                    angle={-25}
                     textAnchor="end"
                   />
-                  <YAxis tick={{ fontSize: 11, fill: '#71717a' }} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => formatCompactNumber(Number(v))}
+                    width={78}
+                  />
                   <Tooltip
+                    formatter={(value) => [
+                      typeof value === 'number' ? value.toLocaleString('ru-RU') : String(value ?? ''),
+                      yAxisCol,
+                    ]}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       border: '1px solid #e4e4e7',
