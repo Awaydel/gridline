@@ -157,9 +157,13 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
     onRunQuery(sqlQuery);
   };
 
-  const handleExportResult = () => {
+  const handleExportResult = (format: 'csv' | 'json') => {
     if (!queryResult || queryResult.rows.length === 0) return;
-    duckdbManager.downloadCsv(queryResult.columns, queryResult.rows, 'query_result.csv');
+    if (format === 'json') {
+      duckdbManager.downloadJson(queryResult.rows, 'query_result.json');
+    } else {
+      duckdbManager.downloadCsv(queryResult.columns, queryResult.rows, 'query_result.csv');
+    }
   };
 
   const handleSort = (col: string) => {
@@ -353,14 +357,24 @@ export const SqlWorkbenchTab: React.FC<SqlWorkbenchTabProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleExportResult}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-sans font-medium border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700 cursor-pointer"
-            >
-              <Download className="w-3 h-3 text-zinc-500" />
-              <span>Экспорт CSV</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleExportResult('csv')}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-sans font-medium border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700 cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-zinc-500" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExportResult('json')}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-sans font-medium border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700 cursor-pointer"
+              >
+                <Download className="w-3 h-3 text-zinc-500" />
+                <span>JSON</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

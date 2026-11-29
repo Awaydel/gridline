@@ -1,4 +1,13 @@
 import * as duckdb from '@duckdb/duckdb-wasm';
+import {
+  quoteIdent,
+  quoteLiteral,
+  parseNullPercentage,
+  sanitizeTableName,
+  serializeCsv,
+  serializeJson,
+  triggerFileDownload,
+} from './formatters';
 
 export interface ColumnMetadata {
   name: string;
@@ -48,20 +57,6 @@ export interface TableProfile {
 }
 
 export type CleaningActionType = 'remove_duplicates' | 'drop_nulls' | 'trim_whitespace';
-
-function quoteIdent(name: string): string {
-  return `"${name.replace(/"/g, '""')}"`;
-}
-
-function quoteLiteral(val: string): string {
-  return `'${val.replace(/'/g, "''")}'`;
-}
-
-function parseNullPercentage(raw: unknown): number {
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  const parsed = parseFloat(String(raw ?? '0').replace('%', '').trim());
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 class DuckDBManager {
   private db: duckdb.AsyncDuckDB | null = null;
@@ -212,11 +207,7 @@ class DuckDBManager {
 
   public async registerAndLoadFile(file: File): Promise<string> {
     const db = await this.getDB();
-    const rawName = file.name
-      .replace(/\.[^/.]+$/, '')
-      .replace(/[^a-zA-Z0-9_]/g, '_')
-      .toLowerCase();
-    const sanitizedName = rawName || 'uploaded_table';
+    const sanitizedName = sanitizeTableName(file.name);
 
     const lowerFile = file.name.toLowerCase();
     const isJson = lowerFile.endsWith('.json') || lowerFile.endsWith('.ndjson');
@@ -389,37 +380,27 @@ class DuckDBManager {
     this.downloadCsv(res.columns, res.rows, `${tableName}_export.csv`);
   }
 
+  public async exportTableToJson(tableName: string): Promise<void> {
+    const res = await this.runQuery(`SELECT * FROM ${quoteIdent(tableName)};`);
+    this.downloadJson(res.rows, `${tableName}_export.json`);
+  }
+
   public downloadCsv(
     columns: string[],
     rows: Record<string, unknown>[],
     filename = 'export.csv'
   ): void {
-    if (columns.length === 0) return;
+    const csvContent = serializeCsv(columns, rows);
+    if (!csvContent) return;
+    triggerFileDownload(csvContent, 'text/csv;charset=utf-8;', filename);
+  }
 
-    const escapeVal = (val: unknown): string => {
-      if (val === null || val === undefined) return '';
-      const str = String(val);
-      if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
-
-    const header = columns.map(escapeVal).join(',');
-    const body = rows
-      .map((row) => columns.map((col) => escapeVal(row[col])).join(','))
-      .join('\n');
-
-    const csvContent = `\uFEFF${header}\n${body}`;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  public downloadJson(
+    rows: Record<string, unknown>[],
+    filename = 'export.json'
+  ): void {
+    const jsonContent = serializeJson(rows);
+    triggerFileDownload(jsonContent, 'application/json;charset=utf-8;', filename);
   }
 }
 

@@ -54,10 +54,14 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
     }
   };
 
-  const handleExportCleaned = async () => {
+  const handleExportCleaned = async (format: 'csv' | 'json') => {
     try {
       setActionError(null);
-      await duckdbManager.exportTableToCsv(profile.tableName);
+      if (format === 'json') {
+        await duckdbManager.exportTableToJson(profile.tableName);
+      } else {
+        await duckdbManager.exportTableToCsv(profile.tableName);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setActionError(msg);
@@ -203,15 +207,26 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
             <span>Убрать пробелы по краям</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportCleaned}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors cursor-pointer sm:ml-auto"
-          >
-            <Download className="w-3.5 h-3.5 text-zinc-500" />
-            <span>Экспорт CSV</span>
-          </button>
+          <div className="flex items-center gap-1.5 sm:ml-auto">
+            <button
+              type="button"
+              onClick={() => handleExportCleaned('csv')}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-zinc-500" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExportCleaned('json')}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-zinc-500" />
+              <span>JSON</span>
+            </button>
+          </div>
         </div>
       </div>
 

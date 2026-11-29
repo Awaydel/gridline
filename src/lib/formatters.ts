@@ -1,0 +1,85 @@
+/**
+ * Экранирует SQL-идентификатор (имя таблицы или колонки) двойными кавычками.
+ */
+export function quoteIdent(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Экранирует строковый SQL-литерал одинарными кавычками.
+ */
+export function quoteLiteral(val: string): string {
+  return `'${val.replace(/'/g, "''")}'`;
+}
+
+/**
+ * Преобразует значение null_percentage из DuckDB SUMMARIZE (число или строка с '%') в число.
+ */
+export function parseNullPercentage(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  const parsed = parseFloat(String(raw ?? '0').replace('%', '').trim());
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Приводит имя загруженного файла к безопасному имени SQL-таблицы.
+ */
+export function sanitizeTableName(filename: string): string {
+  const cleaned = filename
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[^a-zA-Z0-9_]/g, '_')
+    .toLowerCase();
+  return cleaned || 'uploaded_table';
+}
+
+/**
+ * Сериализует табличные данные в CSV с UTF-8 BOM для корректного открытия кириллицы в Excel.
+ */
+export function serializeCsv(
+  columns: string[],
+  rows: Record<string, unknown>[]
+): string {
+  if (columns.length === 0) return '';
+
+  const escapeVal = (val: unknown): string => {
+    if (val === null || val === undefined) return '';
+    const str = String(val);
+    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const header = columns.map(escapeVal).join(',');
+  const body = rows
+    .map((row) => columns.map((col) => escapeVal(row[col])).join(','))
+    .join('\n');
+
+  return `\uFEFF${header}\n${body}`;
+}
+
+/**
+ * Сериализует строки результата в форматированный JSON.
+ */
+export function serializeJson(rows: Record<string, unknown>[]): string {
+  return JSON.stringify(rows, null, 2);
+}
+
+/**
+ * Запускает скачивание текстового файла на стороне браузера.
+ */
+export function triggerFileDownload(
+  content: string,
+  mimeType: string,
+  filename: string
+): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
