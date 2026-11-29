@@ -108,3 +108,13 @@ export function formatCompactNumber(value: number): string {
   }
   return value.toLocaleString('ru-RU');
 }
+
+/**
+ * Подготавливает одиночный SQL-запрос к выполнению с EXPLAIN.
+ */
+export function buildExplainSql(sql: string): string {
+  const cleaned = sql.trim().replace(/;+\s*$/, '').trim();
+  if (!cleaned) return '';
+  if (/^EXPLAIN\b/i.test(cleaned)) return cleaned;
+  return `EXPLAIN ${cleaned}`;
+}
