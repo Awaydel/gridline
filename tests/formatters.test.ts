@@ -7,6 +7,8 @@ import {
   sanitizeTableName,
   serializeCsv,
   serializeJson,
+  hasOuterWhitespace,
+  formatCompactNumber,
 } from '../src/lib/formatters.ts';
 
 describe('SQL quoting helpers', () => {
@@ -60,5 +62,21 @@ describe('CSV and JSON serialization', () => {
   it('serializes rows to formatted JSON', () => {
     const json = serializeJson([{ order_id: 1001, category: 'Электроника' }]);
     assert.deepEqual(JSON.parse(json), [{ order_id: 1001, category: 'Электроника' }]);
+  });
+});
+
+describe('UI formatting helpers', () => {
+  it('detects outer whitespace in string cells', () => {
+    assert.equal(hasOuterWhitespace('  Комплектующие '), true);
+    assert.equal(hasOuterWhitespace('Электроника'), false);
+    assert.equal(hasOuterWhitespace(''), false);
+    assert.equal(hasOuterWhitespace(123), false);
+    assert.equal(hasOuterWhitespace(null), false);
+  });
+
+  it('formats large numbers compactly for chart axes', () => {
+    assert.equal(formatCompactNumber(1_200_000), '1.2 млн');
+    assert.equal(formatCompactNumber(580_000), '580 тыс.');
+    assert.equal(formatCompactNumber(2500), '2\u00a0500');
   });
 });
