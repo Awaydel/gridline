@@ -18,12 +18,16 @@ import {
   Eye,
   BarChart,
   RotateCcw,
+  BarChart2,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface DataQualityTabProps {
   profile: TableProfile | null;
   isLoading: boolean;
   onRefreshProfile: () => void;
+  onOpenChart?: () => void;
 }
 
 type ProfileSubView = 'stats' | 'preview';
@@ -32,6 +36,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
   profile,
   isLoading,
   onRefreshProfile,
+  onOpenChart,
 }) => {
   const [cleaningAction, setCleaningAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -152,16 +157,50 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onRefreshProfile}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 self-start sm:self-auto cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-zinc-500 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Обновить</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {onOpenChart && (
+            <button
+              type="button"
+              onClick={onOpenChart}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 cursor-pointer disabled:opacity-50"
+              title="Перейти к построению графика по этой таблице"
+            >
+              <BarChart2 className="w-3.5 h-3.5" />
+              <span>Построить график</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onRefreshProfile}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-zinc-500 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Обновить</span>
+          </button>
+        </div>
       </div>
+
+      {/* Понятное резюме состояния таблицы */}
+      {profile.duplicateRows > 0 || profile.missingCellsCount > 0 ? (
+        <div className="px-3.5 py-2.5 rounded border border-amber-200 bg-amber-50/70 text-amber-900 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            В таблице найдены недочёты: <strong>{profile.duplicateRows}</strong> дубл. и{' '}
+            <strong>{profile.missingCellsCount}</strong> пустых ячеек (NULL). При необходимости
+            очистите их кнопками ниже или посмотрите строки в «Первые 25 строк».
+          </span>
+        </div>
+      ) : (
+        <div className="px-3.5 py-2.5 rounded border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>
+            Дубликатов и пропущенных значений (NULL) не обнаружено — таблица готова к анализу и выгрузке.
+          </span>
+        </div>
+      )}
 
       {/* Сводная полоса метрик */}
       <div className="grid grid-cols-2 sm:grid-cols-5 border border-zinc-200 rounded bg-white divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
@@ -215,7 +254,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
       {/* Панель преобразований таблицы */}
       <div className="p-3.5 rounded border border-zinc-200 bg-white space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-zinc-800">Очистка таблицы (SQL)</span>
+          <span className="text-xs font-medium text-zinc-800">Очистка таблицы</span>
           {lastActionNote && (
             <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700">
               <Check className="w-3 h-3" />
@@ -345,7 +384,7 @@ export const DataQualityTab: React.FC<DataQualityTabProps> = ({
 
           <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
             {subView === 'stats'
-              ? `${profile.columns.length} кол. (DuckDB SUMMARIZE)`
+              ? `${profile.columns.length} колонок`
               : `${previewData?.rows.length ?? 0} из ${profile.totalRows} стр.`}
           </span>
         </div>

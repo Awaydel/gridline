@@ -22,11 +22,14 @@ import {
   AreaChart as AreaIcon,
   PieChart as PieIcon,
 } from 'lucide-react';
-import { QueryResult } from '../lib/duckdb';
-import { formatCompactNumber } from '../lib/formatters';
+import { QueryResult, TableMetadata, duckdbManager } from '../lib/duckdb';
+import { formatCompactNumber, quoteIdent } from '../lib/formatters';
 
 interface ChartBuilderTabProps {
   queryResult: QueryResult | null;
+  tables: TableMetadata[];
+  activeTable: string | null;
+  chartPreferredSource?: string | null;
 }
 
 type ChartType = 'bar' | 'line' | 'area' | 'pie';
@@ -45,7 +48,16 @@ const PIE_COLORS = [
   '#64748b',
 ];
 
-export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult }) => {
+export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({
+  queryResult,
+  tables,
+  activeTable,
+  chartPreferredSource,
+}) => {
+  const [sourceKey, setSourceKey] = useState<string>('query');
+  const [tableData, setTableData] = useState<QueryResult | null>(null);
+  const [isLoadingTable, setIsLoadingTable] = useState<boolean>(false);
+
   const [chartType, setChartType] = useState<ChartType>('bar');
   const [xAxisCol, setXAxisCol] = useState<string>('');
   const [yAxisCol, setYAxisCol] = useState<string>('');
@@ -53,11 +65,56 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
   const [hideNullCategories, setHideNullCategories] = useState<boolean>(false);
 
-  const columns = queryResult?.columns ?? [];
-  const rows = queryResult?.rows ?? [];
+  // Синхронизация предпочтительного источника при переходе из профиля или после SQL-запроса
+  useEffect(() => {
+    if (chartPreferredSource) {
+      setSourceKey(chartPreferredSource);
+      return;
+    }
+    if (queryResult && queryResult.rows.length > 0) {
+      setSourceKey('query');
+    } else if (activeTable) {
+      setSourceKey(`table:${activeTable}`);
+    }
+  }, [chartPreferredSource, queryResult, activeTable]);
+
+  // Если выбран источник table:<name>, подгружаем до 5000 строк напрямую без SQL
+  useEffect(() => {
+    let active = true;
+    if (!sourceKey.startsWith('table:')) {
+      setTableData(null);
+      return;
+    }
+    const tblName = sourceKey.slice('table:'.length);
+    if (!tblName || !tables.some((t) => t.name === tblName)) {
+      setTableData(null);
+      return;
+    }
+
+    setIsLoadingTable(true);
+    duckdbManager
+      .runQuery(`SELECT * FROM ${quoteIdent(tblName)} LIMIT 5000;`)
+      .then((res) => {
+        if (active) setTableData(res);
+      })
+      .catch(() => {
+        if (active) setTableData(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingTable(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [sourceKey, tables]);
+
+  const activeData = sourceKey === 'query' ? queryResult : tableData;
+  const columns = activeData?.columns ?? [];
+  const rows = activeData?.rows ?? [];
 
   const numericColumns = useMemo(() => {
-    if (!queryResult || rows.length === 0) return [];
+    if (!activeData || rows.length === 0) return [];
     return columns.filter((col) => {
       for (const row of rows.slice(0, 20)) {
         const val = row[col];
@@ -67,7 +124,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
       }
       return false;
     });
-  }, [queryResult, columns, rows]);
+  }, [activeData, columns, rows]);
 
   const categoricalColumns = useMemo(() => {
     return columns.filter((c) => !numericColumns.includes(c));
@@ -76,13 +133,19 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
   useEffect(() => {
     if (columns.length > 0) {
       if (!xAxisCol || !columns.includes(xAxisCol)) {
-        setXAxisCol(categoricalColumns[0] || columns[0]);
+        // Предпочитаем группируемые категории (2..25 уникальных значений), чтобы не рисовать ID/ФИО
+        const lowCardinalityCat = categoricalColumns.find((col) => {
+          const uniq = new Set(rows.slice(0, 100).map((r) => String(r[col] ?? '')));
+          return uniq.size >= 2 && uniq.size <= 25;
+        });
+        setXAxisCol(lowCardinalityCat || categoricalColumns[0] || columns[0]);
       }
       if (!yAxisCol || !columns.includes(yAxisCol)) {
-        setYAxisCol(numericColumns[0] || columns[1] || columns[0]);
+        const metricCol = numericColumns.find((col) => !/(^id$|_id$|Id$)/i.test(col));
+        setYAxisCol(metricCol || numericColumns[0] || columns[1] || columns[0]);
       }
     }
-  }, [columns, numericColumns, categoricalColumns, xAxisCol, yAxisCol]);
+  }, [columns, rows, numericColumns, categoricalColumns, xAxisCol, yAxisCol]);
 
   const chartData = useMemo(() => {
     if (!rows.length || !xAxisCol || !yAxisCol) return [];
@@ -152,14 +215,30 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
     return result;
   }, [rows, xAxisCol, yAxisCol, aggregation, sortOrder, hideNullCategories]);
 
-  if (!queryResult || rows.length === 0) {
+  if (!activeData || rows.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-400 text-xs">
         <BarChart3 className="w-8 h-8 text-zinc-300 mb-3" />
-        <h3 className="text-sm font-medium text-zinc-800 mb-1">Нет данных для графика</h3>
-        <p className="text-zinc-500 text-xs max-w-sm leading-relaxed">
-          Выполните SQL-запрос во вкладке «SQL-редактор», чтобы построить график по результатам выборки.
+        <h3 className="text-sm font-medium text-zinc-800 mb-1">
+          {isLoadingTable ? 'Загрузка данных для графика...' : 'Нет данных для графика'}
+        </h3>
+        <p className="text-zinc-500 text-xs max-w-sm leading-relaxed mb-4">
+          Выберите таблицу из загруженных или выполните запрос во вкладке «SQL-редактор».
         </p>
+        {tables.length > 0 && (
+          <select
+            value={sourceKey}
+            onChange={(e) => setSourceKey(e.target.value)}
+            className="px-3 py-1.5 rounded border border-zinc-300 bg-white text-zinc-800 font-mono text-xs"
+          >
+            <option value="query">Результат SQL-запроса</option>
+            {tables.map((t) => (
+              <option key={t.name} value={`table:${t.name}`}>
+                Таблица: {t.name} ({t.rowCount})
+              </option>
+            ))}
+          </select>
+        )}
       </div>
     );
   }
@@ -224,6 +303,24 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <div className="flex items-center gap-1.5">
+            <span className="text-zinc-500 font-mono text-[11px]">Источник:</span>
+            <select
+              value={sourceKey}
+              onChange={(e) => setSourceKey(e.target.value)}
+              className="px-2 py-1 rounded border border-zinc-300 bg-white text-zinc-800 font-mono text-xs focus:outline-none focus:border-zinc-500"
+            >
+              {queryResult && queryResult.rows.length > 0 && (
+                <option value="query">SQL-выборка ({queryResult.rowCount})</option>
+              )}
+              {tables.map((t) => (
+                <option key={t.name} value={`table:${t.name}`}>
+                  Таблица: {t.name} ({t.rowCount})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
             <span className="text-zinc-500 font-mono text-[11px]">Ось X:</span>
             <select
               value={xAxisCol}
@@ -254,7 +351,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-zinc-500 font-mono text-[11px]">Агрегация:</span>
+            <span className="text-zinc-500 font-mono text-[11px]">Расчёт:</span>
             <select
               value={aggregation}
               onChange={(e) => setAggregation(e.target.value as AggregationMode)}
@@ -264,7 +361,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
               <option value="sum">Сумма</option>
               <option value="avg">Среднее</option>
               <option value="count">Количество</option>
-              <option value="none">Без агрегации</option>
+              <option value="none">Без группировки</option>
             </select>
           </div>
 
@@ -275,7 +372,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
               className="px-2 py-1 rounded border border-zinc-300 bg-white text-zinc-800 font-mono text-xs focus:outline-none focus:border-zinc-500"
             >
-              <option value="default">Как в запросе</option>
+              <option value="default">Как в таблице</option>
               <option value="desc">По убыванию</option>
               <option value="asc">По возрастанию</option>
             </select>
@@ -312,6 +409,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
@@ -343,6 +444,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
@@ -380,6 +485,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
@@ -413,6 +522,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
               ) : (
                 <PieChart margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
                   <Tooltip
+                    formatter={(value) => [
+                      typeof value === 'number' ? value.toLocaleString('ru-RU') : String(value ?? ''),
+                      yAxisCol,
+                    ]}
                     contentStyle={{
                       backgroundColor: '#ffffff',
                       border: '1px solid #e4e4e7',
