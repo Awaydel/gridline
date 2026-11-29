@@ -133,13 +133,19 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({
   useEffect(() => {
     if (columns.length > 0) {
       if (!xAxisCol || !columns.includes(xAxisCol)) {
-        setXAxisCol(categoricalColumns[0] || columns[0]);
+        // Предпочитаем группируемые категории (2..25 уникальных значений), чтобы не рисовать ID/ФИО
+        const lowCardinalityCat = categoricalColumns.find((col) => {
+          const uniq = new Set(rows.slice(0, 100).map((r) => String(r[col] ?? '')));
+          return uniq.size >= 2 && uniq.size <= 25;
+        });
+        setXAxisCol(lowCardinalityCat || categoricalColumns[0] || columns[0]);
       }
       if (!yAxisCol || !columns.includes(yAxisCol)) {
-        setYAxisCol(numericColumns[0] || columns[1] || columns[0]);
+        const metricCol = numericColumns.find((col) => !/(^id$|_id$|Id$)/i.test(col));
+        setYAxisCol(metricCol || numericColumns[0] || columns[1] || columns[0]);
       }
     }
-  }, [columns, numericColumns, categoricalColumns, xAxisCol, yAxisCol]);
+  }, [columns, rows, numericColumns, categoricalColumns, xAxisCol, yAxisCol]);
 
   const chartData = useMemo(() => {
     if (!rows.length || !xAxisCol || !yAxisCol) return [];
@@ -403,6 +409,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
@@ -434,6 +444,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
@@ -471,6 +485,10 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({
                   <XAxis
                     dataKey={xAxisCol}
                     tick={{ fontSize: 11, fill: '#71717a' }}
+                    tickFormatter={(v) => {
+                      const s = String(v ?? '');
+                      return s.length > 18 ? `${s.slice(0, 16)}…` : s;
+                    }}
                     interval={chartData.length <= 12 ? 0 : 'preserveStartEnd'}
                     angle={-25}
                     textAnchor="end"
