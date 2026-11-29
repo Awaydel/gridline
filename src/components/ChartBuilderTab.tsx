@@ -319,7 +319,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <YAxis
                     tick={{ fontSize: 11, fill: '#71717a' }}
                     tickFormatter={(v) => formatCompactNumber(Number(v))}
-                    width={64}
+                    width={78}
                   />
                   <Tooltip
                     cursor={{ fill: '#f4f4f5' }}
@@ -350,7 +350,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <YAxis
                     tick={{ fontSize: 11, fill: '#71717a' }}
                     tickFormatter={(v) => formatCompactNumber(Number(v))}
-                    width={64}
+                    width={78}
                   />
                   <Tooltip
                     formatter={(value) => [
@@ -387,7 +387,7 @@ export const ChartBuilderTab: React.FC<ChartBuilderTabProps> = ({ queryResult })
                   <YAxis
                     tick={{ fontSize: 11, fill: '#71717a' }}
                     tickFormatter={(v) => formatCompactNumber(Number(v))}
-                    width={64}
+                    width={78}
                   />
                   <Tooltip
                     formatter={(value) => [
