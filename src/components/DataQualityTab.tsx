@@ -1,0 +1,312 @@
+import React, { useState } from 'react';
+import { TableProfile, CleaningActionType, duckdbManager } from '../lib/duckdb';
+import {
+  Download,
+  RefreshCw,
+  Scissors,
+  Filter,
+  Eraser,
+  AlertCircle,
+  Table2,
+  Check,
+} from 'lucide-react';
+
+interface DataQualityTabProps {
+  profile: TableProfile | null;
+  isLoading: boolean;
+  onRefreshProfile: () => void;
+}
+
+export const DataQualityTab: React.FC<DataQualityTabProps> = ({
+  profile,
+  isLoading,
+  onRefreshProfile,
+}) => {
+  const [cleaningAction, setCleaningAction] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [lastActionNote, setLastActionNote] = useState<string | null>(null);
+
+  if (!profile) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-500">
+        <Table2 className="w-8 h-8 text-zinc-300 mb-3" />
+        <h3 className="text-sm font-medium text-zinc-800 mb-1">Таблица не выбрана</h3>
+        <p className="text-xs text-zinc-500 max-w-sm leading-relaxed">
+          Выберите таблицу слева в списке или загрузите CSV / JSON, чтобы посмотреть статистику по колонкам и очистить данные.
+        </p>
+      </div>
+    );
+  }
+
+  const handleAction = async (action: CleaningActionType, label: string) => {
+    try {
+      setActionError(null);
+      setLastActionNote(null);
+      setCleaningAction(action);
+      await duckdbManager.applyCleaningAction(profile.tableName, action);
+      setLastActionNote(`Выполнено: ${label} («${profile.tableName}»)`);
+      onRefreshProfile();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setActionError(msg);
+    } finally {
+      setCleaningAction(null);
+    }
+  };
+
+  const handleExportCleaned = async () => {
+    try {
+      setActionError(null);
+      await duckdbManager.exportTableToCsv(profile.tableName);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setActionError(msg);
+    }
+  };
+
+  const formatVal = (v: unknown): string => {
+    if (v === null || v === undefined) return '—';
+    if (typeof v === 'number') {
+      return Number.isInteger(v) ? v.toString() : v.toFixed(2);
+    }
+    return String(v);
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto p-5 space-y-5">
+      {/* Заголовок таблицы */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-base font-semibold text-zinc-900 font-mono">
+            {profile.tableName}
+          </h2>
+          <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 font-mono border border-zinc-200 tabular-nums">
+            {profile.totalRows.toLocaleString('ru-RU')} × {profile.totalColumns}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onRefreshProfile}
+          disabled={isLoading}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 self-start sm:self-auto cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 text-zinc-500 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>Обновить</span>
+        </button>
+      </div>
+
+      {/* Сводная полоса метрик */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 border border-zinc-200 rounded bg-white divide-y sm:divide-y-0 sm:divide-x divide-zinc-200">
+        <div className="p-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Строк</div>
+          <div className="text-lg font-semibold font-mono text-zinc-900 mt-0.5 tabular-nums">
+            {profile.totalRows.toLocaleString('ru-RU')}
+          </div>
+        </div>
+
+        <div className="p-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Колонок</div>
+          <div className="text-lg font-semibold font-mono text-zinc-900 mt-0.5 tabular-nums">
+            {profile.totalColumns}
+          </div>
+        </div>
+
+        <div className="p-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Полных дубликатов</div>
+          <div
+            className={`text-lg font-semibold font-mono mt-0.5 tabular-nums ${
+              profile.duplicateRows > 0 ? 'text-amber-700' : 'text-zinc-900'
+            }`}
+          >
+            {profile.duplicateRows.toLocaleString('ru-RU')}
+          </div>
+        </div>
+
+        <div className="p-3.5">
+          <div className="text-[11px] font-medium text-zinc-500">Пропусков (NULL)</div>
+          <div
+            className={`text-lg font-semibold font-mono mt-0.5 tabular-nums ${
+              profile.missingCellsCount > 0 ? 'text-amber-700' : 'text-zinc-900'
+            }`}
+          >
+            {profile.missingCellsCount.toLocaleString('ru-RU')}{' '}
+            <span className="text-xs font-normal text-zinc-500">
+              ({profile.missingCellsPercentage}%)
+            </span>
+          </div>
+        </div>
+
+        <div className="p-3.5 col-span-2 sm:col-span-1">
+          <div className="text-[11px] font-medium text-zinc-500">Заполненность</div>
+          <div className="text-lg font-semibold font-mono text-zinc-900 mt-0.5 tabular-nums">
+            {profile.completenessPercentage}%
+          </div>
+        </div>
+      </div>
+
+      {/* Панель преобразований таблицы */}
+      <div className="p-3.5 rounded border border-zinc-200 bg-white space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-zinc-800">Очистка таблицы (SQL)</span>
+          {lastActionNote && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700">
+              <Check className="w-3 h-3" />
+              {lastActionNote}
+            </span>
+          )}
+        </div>
+
+        {actionError && (
+          <div className="p-2.5 rounded border border-rose-200 bg-rose-50 text-rose-800 text-xs font-mono flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{actionError}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleAction('remove_duplicates', 'удалены полные дубликаты')}
+            disabled={isLoading || profile.duplicateRows === 0 || cleaningAction !== null}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title="CREATE OR REPLACE TABLE ... AS SELECT DISTINCT *"
+          >
+            <Scissors className="w-3.5 h-3.5 text-zinc-500" />
+            <span>Удалить дубликаты</span>
+            {profile.duplicateRows > 0 && (
+              <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-mono text-[10px] tabular-nums">
+                {profile.duplicateRows}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleAction('drop_nulls', 'удалены строки с NULL')}
+            disabled={isLoading || profile.missingCellsCount === 0 || cleaningAction !== null}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Удалить строки, где хотя бы одно поле равно NULL"
+          >
+            <Filter className="w-3.5 h-3.5 text-zinc-500" />
+            <span>Удалить строки с NULL</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleAction('trim_whitespace', 'удалены пробелы по краям строк')}
+            disabled={isLoading || cleaningAction !== null}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 transition-colors cursor-pointer disabled:opacity-40"
+            title="TRIM() для всех строковых колонок (VARCHAR)"
+          >
+            <Eraser className="w-3.5 h-3.5 text-zinc-500" />
+            <span>Убрать пробелы по краям</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCleaned}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 transition-colors cursor-pointer sm:ml-auto"
+          >
+            <Download className="w-3.5 h-3.5 text-zinc-500" />
+            <span>Экспорт CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Статистика по колонкам */}
+      <div className="rounded border border-zinc-200 bg-white overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
+          <span className="text-xs font-medium text-zinc-800">
+            Профиль колонок (DuckDB SUMMARIZE)
+          </span>
+          <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+            {profile.columns.length} кол.
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-medium text-zinc-500 font-mono">
+                <th className="py-2 px-3">Колонка</th>
+                <th className="py-2 px-3">Тип</th>
+                <th className="py-2 px-3 text-right">NULL</th>
+                <th className="py-2 px-3 text-right">Уникальных</th>
+                <th className="py-2 px-3 text-right">Мин</th>
+                <th className="py-2 px-3 text-right">Медиана (p50)</th>
+                <th className="py-2 px-3 text-right">Среднее</th>
+                <th className="py-2 px-3 text-right">Макс</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 font-mono text-zinc-800">
+              {profile.columns.map((col) => {
+                const fillWidth = Math.max(0, Math.min(100, 100 - col.nullPercentage));
+                return (
+                  <tr key={col.columnName} className="hover:bg-zinc-50/80 transition-colors">
+                    <td className="py-2 px-3 font-medium text-zinc-900">{col.columnName}</td>
+                    <td className="py-2 px-3 text-zinc-500 text-[11px]">
+                      <span className="px-1.5 py-0.5 rounded bg-zinc-100 border border-zinc-200">
+                        {col.columnType}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <span
+                          className={
+                            col.nullCount > 0 ? 'text-amber-700 font-medium' : 'text-zinc-500'
+                          }
+                        >
+                          {col.nullCount} ({col.nullPercentage}%)
+                        </span>
+                        <span
+                          className="w-10 h-1.5 bg-zinc-100 rounded-full overflow-hidden hidden md:inline-block"
+                          title={`Заполнено ${fillWidth.toFixed(1)}%`}
+                        >
+                          <span
+                            className={`block h-full ${
+                              col.nullCount > 0 ? 'bg-amber-500' : 'bg-zinc-400'
+                            }`}
+                            style={{ width: `${fillWidth}%` }}
+                          />
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-2 px-3 text-right tabular-nums text-zinc-700">
+                      {col.approxUnique.toLocaleString('ru-RU')}
+                    </td>
+                    <td
+                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
+                      title={formatVal(col.min)}
+                    >
+                      {formatVal(col.min)}
+                    </td>
+                    <td
+                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
+                      title={formatVal(col.q50)}
+                    >
+                      {formatVal(col.q50)}
+                    </td>
+                    <td
+                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[110px] truncate"
+                      title={formatVal(col.avg)}
+                    >
+                      {formatVal(col.avg)}
+                    </td>
+                    <td
+                      className="py-2 px-3 text-right tabular-nums text-zinc-600 max-w-[130px] truncate"
+                      title={formatVal(col.max)}
+                    >
+                      {formatVal(col.max)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
