@@ -486,7 +486,7 @@
       background: var(--ya-red);
     }
 
-    @media (max-width: 900px) {
+    @media screen and (max-width: 900px) {
       .slide {
         aspect-ratio: auto;
         padding: 28px 24px;
@@ -506,9 +506,11 @@
         margin: 0;
       }
       html, body {
+        width: 1280px;
         background: #ffffff;
       }
       .deck-shell {
+        width: 1280px;
         padding: 0;
         gap: 0;
         display: block;
