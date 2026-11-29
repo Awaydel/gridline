@@ -12,14 +12,12 @@
       --bg-stage: #ecebe8;
       --bg-slide: #ffffff;
       --bg-card: #f5f4f2;
-      --bg-card-hover: #eeece8;
       --border: #e4e2dd;
       --ink: #141414;
       --ink-muted: #5c5c5c;
       --ink-subtle: #8c8c8c;
       --ya-red: #fc3f1d;
       --ya-yellow: #ffcc00;
-      --ya-blue: #2563eb;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -50,12 +48,12 @@
 
     .slide {
       display: none;
-      width: min(1160px, 100%);
+      width: min(1180px, 100%);
       aspect-ratio: 16 / 9;
       background: var(--bg-slide);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 46px 54px;
+      padding: 44px 54px;
       position: relative;
       overflow: hidden;
       flex-direction: column;
@@ -127,19 +125,19 @@
     }
 
     h2 {
-      font-size: 34px;
+      font-size: 32px;
       line-height: 1.15;
       letter-spacing: -0.025em;
       font-weight: 700;
       color: var(--ink);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .lead {
       font-size: 20px;
       line-height: 1.45;
       color: var(--ink-muted);
-      max-width: 780px;
+      max-width: 820px;
     }
 
     .sublead {
@@ -169,8 +167,8 @@
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      margin-top: 18px;
+      gap: 16px;
+      margin-top: 16px;
     }
 
     .grid-2 {
@@ -180,6 +178,13 @@
       align-items: center;
       flex: 1;
       min-height: 0;
+    }
+
+    .grid-2-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 16px;
     }
 
     .grid-4 {
@@ -192,15 +197,29 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 22px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .card-accent {
       background: #fff9e6;
       border-color: #f3df9b;
+    }
+
+    .card-dark {
+      background: #141414;
+      border-color: #141414;
+      color: #ffffff;
+    }
+
+    .card-dark .card-title {
+      color: #ffffff;
+    }
+
+    .card-dark .card-text {
+      color: #c2c2c2;
     }
 
     .card-num {
@@ -211,14 +230,14 @@
     }
 
     .card-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
       letter-spacing: -0.01em;
       color: var(--ink);
     }
 
     .card-text {
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.5;
       color: var(--ink-muted);
     }
@@ -228,15 +247,15 @@
       grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
       align-items: center;
       gap: 10px;
-      margin: 18px 0;
+      margin: 16px 0;
     }
 
     .flow-box {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px 16px;
-      min-height: 112px;
+      padding: 16px;
+      min-height: 108px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -275,14 +294,14 @@
     .points {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .point {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 15px 18px;
+      padding: 14px 16px;
     }
 
     .point strong {
@@ -322,8 +341,58 @@
       background: #ffffff;
     }
 
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .cmp-table th, .cmp-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .cmp-table th {
+      background: var(--bg-card);
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .cmp-table td:last-child, .cmp-table th:last-child {
+      border-right: none;
+    }
+
+    .cmp-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cmp-gridline {
+      background: #fff9e6;
+      font-weight: 600;
+      color: #141414;
+    }
+
+    .code-box {
+      background: #141414;
+      color: #f4f4f5;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
     .kpi-big {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 700;
       letter-spacing: -0.03em;
       font-family: var(--font-mono);
@@ -335,9 +404,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--ink-muted);
     }
 
@@ -345,7 +414,6 @@
       font-family: var(--font-mono);
     }
 
-    /* Панель управления внизу */
     .controls {
       position: fixed;
       bottom: 16px;
@@ -398,13 +466,13 @@
     .dots {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       padding: 0 8px;
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #d6d4ce;
       border: none;
@@ -413,7 +481,7 @@
     }
 
     .dot.active {
-      width: 22px;
+      width: 20px;
       border-radius: 999px;
       background: var(--ya-red);
     }
@@ -425,8 +493,8 @@
         gap: 20px;
       }
       h1 { font-size: 40px; }
-      h2 { font-size: 26px; }
-      .grid-3, .grid-2, .grid-4, .flow {
+      h2 { font-size: 24px; }
+      .grid-3, .grid-2, .grid-2-even, .grid-4, .flow {
         grid-template-columns: 1fr;
       }
       .arrow { display: none; }
@@ -466,19 +534,16 @@
     <!-- Слайд 1: Титульный -->
     <section class="slide active" data-slide="1">
       <div class="slide-top">
-        <div class="brand">
-          <span class="brand-dot"></span>
-          <span>Gridline</span>
-        </div>
-        <span class="slide-num">01 / 07</span>
+        <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
+        <span class="slide-num">01 / 10</span>
       </div>
 
       <div class="cover-body">
-        <span class="tag">Учебный проект · Local-First аналитика</span>
+        <span class="tag">Проект · Local-First аналитика</span>
         <h1>Gridline</h1>
         <p class="lead">
-          Локальный SQL-клиент, профайлер качества данных и конструктор графиков,
-          работающий целиком в браузере на базе DuckDB-Wasm.
+          Локальный SQL-клиент, профайлер качества данных и визуализатор таблиц,
+          работающий полностью в браузере на базе DuckDB-Wasm.
         </p>
       </div>
 
@@ -492,62 +557,126 @@
     <section class="slide" data-slide="2">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">02 / 07</span>
+        <span class="slide-num">02 / 10</span>
       </div>
 
       <div>
-        <span class="tag tag-soft">Постановка задачи</span>
-        <h2 style="margin-top: 12px;">Зачем нужен локальный SQL-клиент в браузере</h2>
+        <span class="tag tag-soft">Проблематика</span>
+        <h2 style="margin-top: 10px;">Почему проверять выгрузки CSV и JSON неудобно</h2>
         <p class="sublead">
-          Быстрая проверка выгрузок CSV и JSON без установки тяжёлых клиентов и без загрузки данных в облако.
+          Перед анализом или загрузкой в хранилище данные нужно быстро осмотреть: найти дубликаты, пропуски и ошибки формата.
         </p>
 
         <div class="grid-3">
           <div class="card">
-            <span class="card-num">01 · Проблема</span>
-            <div class="card-title">Долгий старт и риски утечки</div>
+            <span class="card-num">01 · Лишние шаги</span>
+            <div class="card-title">Нужно поднимать окружение</div>
             <p class="card-text">
-              Чтобы проверить грязный CSV, обычно нужно поднимать Python/PostgreSQL
-              или загружать рабочие таблицы на сторонние онлайн-сервисы.
-            </p>
-          </div>
-
-          <div class="card card-accent">
-            <span class="card-num">02 · Решение</span>
-            <div class="card-title">Всё в одной вкладке</div>
-            <p class="card-text">
-              Перетаскиваете CSV или JSON в браузер — и сразу видите дубликаты,
-              пропуски NULL, делаете JOIN на SQL и строите график.
+              Чтобы сделать простой JOIN двух CSV или посчитать пропуски, обычно запускают Python/Pandas или ставят локальную СУБД.
             </p>
           </div>
 
           <div class="card">
-            <span class="card-num">03 · Безопасность</span>
-            <div class="card-title">Данные не покидают ПК</div>
+            <span class="card-num">02 · Приватность</div>
+            <div class="card-title">Облачные сервисы не подходят</div>
             <p class="card-text">
-              База работает в оперативной памяти браузера (:memory:).
-              Внешнего бэкенда и передачи файлов по сети нет.
+              Загружать рабочие или клиентские таблицы на сторонние сайты небезопасно и часто запрещено правилами.
+            </p>
+          </div>
+
+          <div class="card card-accent">
+            <span class="card-num">03 · Подход Gridline</span>
+            <div class="card-title">SQL и профайлер в браузере</div>
+            <p class="card-text">
+              Перетаскиваете файлы прямо во вкладку — движок DuckDB-Wasm разбирает их в памяти вашего ПК без отправки на сервер.
             </p>
           </div>
         </div>
       </div>
 
       <div class="footer-note">
-        <span>Поддерживаются форматы CSV, TSV и JSON (через Drag-and-Drop или кнопку)</span>
+        <span>Поддерживаемые форматы: CSV, TSV, JSON, NDJSON (drag-and-drop или выбор файла)</span>
         <span class="mono">Zero-Backend Architecture</span>
       </div>
     </section>
 
-    <!-- Слайд 3: Архитектура -->
+    <!-- Слайд 3: Сравнение с аналогами -->
     <section class="slide" data-slide="3">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">03 / 07</span>
+        <span class="slide-num">03 / 10</span>
+      </div>
+
+      <div>
+        <span class="tag tag-soft">Сравнение подходов</span>
+        <h2 style="margin-top: 10px;">Чем Gridline отличается от привычных инструментов</h2>
+
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Критерий</th>
+              <th>Табличный редактор (Excel)</th>
+              <th>DBeaver / PostgreSQL</th>
+              <th>Облачные BI-сервисы</th>
+              <th class="cmp-gridline">Gridline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Не требует установки и сервера</td>
+              <td>Требуется программа</td>
+              <td>Нужен клиент и БД</td>
+              <td>Да (в браузере)</td>
+              <td class="cmp-gridline">Да (одна вкладка)</td>
+            </tr>
+            <tr>
+              <td>Полноценный SQL (JOIN, агрегации)</td>
+              <td>Нет (формулы / ВПР)</td>
+              <td>Да</td>
+              <td>Частично</td>
+              <td class="cmp-gridline">Да (DuckDB SQL)</td>
+            </tr>
+            <tr>
+              <td>Профиль качества и очистка в 1 клик</td>
+              <td>Вручную</td>
+              <td>Отдельными запросами</td>
+              <td>Ограниченно</td>
+              <td class="cmp-gridline">Встроено + Undo</td>
+            </tr>
+            <tr>
+              <td>Данные остаются на устройстве</td>
+              <td>Да</td>
+              <td>Да (если локально)</td>
+              <td>Нет (уходят в облако)</td>
+              <td class="cmp-gridline">Да (:memory: WASM)</td>
+            </tr>
+            <tr>
+              <td>Быстрый график по SQL-результату</td>
+              <td>Вручную по диапазону</td>
+              <td>Нет</td>
+              <td>Да</td>
+              <td class="cmp-gridline">Да (4 типа диаграмм)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer-note">
+        <span>Gridline закрывает задачу быстрого первичного анализа: от сырого файла до чистого CSV и графика</span>
+        <span class="mono">Local-First BI</span>
+      </div>
+    </section>
+
+    <!-- Слайд 4: Архитектура -->
+    <section class="slide" data-slide="4">
+      <div class="slide-top">
+        <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
+        <span class="slide-num">04 / 10</span>
       </div>
 
       <div>
         <span class="tag tag-soft">Устройство системы</span>
-        <h2 style="margin-top: 12px;">Архитектура: React UI + Web Worker + DuckDB-Wasm</h2>
+        <h2 style="margin-top: 10px;">Архитектура: React UI + Web Worker + DuckDB-Wasm</h2>
 
         <div class="flow">
           <div class="flow-box">
@@ -557,37 +686,37 @@
           <div class="arrow">→</div>
           <div class="flow-box">
             <div class="flow-label">2. Web Worker</div>
-            <div class="flow-desc">Отдельный поток через Blob URL (без фризов UI)</div>
+            <div class="flow-desc">Изолированный поток через Blob URL (без фризов UI)</div>
           </div>
           <div class="arrow">→</div>
           <div class="flow-box highlight">
             <div class="flow-label">3. DuckDB-Wasm</div>
-            <div class="flow-desc">Колонночный SQL, SUMMARIZE, JOIN, DISTINCT</div>
+            <div class="flow-desc">Колонночный SQL, SUMMARIZE, JOIN, EXPLAIN</div>
           </div>
           <div class="arrow">→</div>
           <div class="flow-box">
             <div class="flow-label">4. Apache Arrow</div>
-            <div class="flow-desc">Быстрый перенос таблиц + приведение BigInt/Date</div>
+            <div class="flow-desc">Передача столбцов + приведение BigInt и Date</div>
           </div>
         </div>
 
         <div class="grid-3">
           <div class="card">
-            <div class="card-title">Blob Worker без CORS</div>
+            <div class="card-title">Blob Worker без ошибок сборки</div>
             <p class="card-text">
-              Воркер создаётся из Blob, поэтому сборка Vite работает стабильно без конфликтов путей к WASM.
+              Воркер создаётся из Blob (<span class="mono">importScripts</span>), поэтому бандлер Vite не ломает пути к WASM и CORS.
             </p>
           </div>
           <div class="card">
             <div class="card-title">Безопасный SQL</div>
             <p class="card-text">
-              Имена таблиц и полей экранируются, а BigInt и Decimal приводятся к JS-числам для графиков.
+              Имена таблиц и полей экранируются, а <span class="mono">BigInt</span> и <span class="mono">Decimal</span> приводятся к числам JS.
             </p>
           </div>
           <div class="card">
-            <div class="card-title">Экспорт для Excel</div>
+            <div class="card-title">Почему именно DuckDB</div>
             <p class="card-text">
-              CSV выгружается с UTF-8 BOM и экранированием кавычек, чтобы кириллица открывалась без искажений.
+              Колонночная OLAP-СУБД: быстрее SQLite на группировках и умеет читать CSV/JSON напрямую через <span class="mono">read_*_auto</span>.
             </p>
           </div>
         </div>
@@ -599,32 +728,32 @@
       </div>
     </section>
 
-    <!-- Слайд 4: Профиль и очистка -->
-    <section class="slide" data-slide="4">
+    <!-- Слайд 5: Профиль и предпросмотр -->
+    <section class="slide" data-slide="5">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">04 / 07</span>
+        <span class="slide-num">05 / 10</span>
       </div>
 
       <div class="grid-2">
         <div>
-          <span class="tag tag-soft">Вкладка 1</span>
-          <h2 style="margin-top: 12px;">Профиль и очистка</h2>
-          <p class="sublead" style="margin-bottom: 16px;">
-            Мгновенная диагностика качества таблицы и исправление дефектов реальными SQL-командами.
+          <span class="tag tag-soft">Вкладка 1 · Диагностика</span>
+          <h2 style="margin-top: 10px;">Профиль данных и предпросмотр</h2>
+          <p class="sublead" style="margin-bottom: 14px;">
+            Сразу после загрузки таблица проверяется по ключевым метрикам качества.
           </p>
           <div class="points">
             <div class="point">
-              <strong>Статистика через SUMMARIZE</strong>
-              <span>Строки, полные дубликаты, доля NULL, уникальные, мин, медиана (p50), среднее и макс.</span>
+              <strong>Статистика колонок (SUMMARIZE)</strong>
+              <span>Строки, полные дубликаты, точное число и % NULL, уникальные значения, мин, медиана (p50), среднее и макс.</span>
             </div>
             <div class="point">
-              <strong>Подсветка проблемных строк</strong>
-              <span>Предпросмотр 25 строк выделяет NULL и ячейки с лишними пробелами по краям.</span>
+              <strong>Предпросмотр первых 25 строк</strong>
+              <span>Показывает реальные записи таблицы, выделяет NULL и ячейки с лишними пробелами по краям.</span>
             </div>
             <div class="point">
-              <strong>SQL-очистка и экспорт</strong>
-              <span>Удаление дубликатов, строк с NULL, TRIM() по строкам и выгрузка в CSV или JSON.</span>
+              <strong>Живое обновление дерева схемы</strong>
+              <span>Слева отображаются все таблицы, количество строк и типы колонок — клик по полю вставляет его в SQL.</span>
             </div>
           </div>
         </div>
@@ -635,32 +764,82 @@
       </div>
     </section>
 
-    <!-- Слайд 5: SQL-редактор -->
-    <section class="slide" data-slide="5">
+    <!-- Слайд 6: Очистка и безопасный откат -->
+    <section class="slide" data-slide="6">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">05 / 07</span>
+        <span class="slide-num">06 / 10</span>
+      </div>
+
+      <div>
+        <span class="tag tag-soft">Очистка и экспорт</span>
+        <h2 style="margin-top: 10px;">SQL-очистка таблицы, откат и выгрузка</h2>
+        <p class="sublead">
+          Каждое действие прозрачно меняет таблицу в памяти и сохраняет снимок для отката в один клик.
+        </p>
+
+        <div class="grid-2-even">
+          <div class="card">
+            <span class="card-num">Трансформации</span>
+            <div class="card-title">Что выполняется под капотом</div>
+            <div class="code-box">-- 1. Удалить дубликаты
+CREATE OR REPLACE TABLE "orders"
+AS SELECT DISTINCT * FROM "orders";
+
+-- 2. Обрезать пробелы по краям (VARCHAR)
+SELECT TRIM("category") AS "category", ...
+FROM "orders";</div>
+          </div>
+
+          <div class="points">
+            <div class="point">
+              <strong>Кнопка «Отменить» (Undo-снимок)</strong>
+              <span>Перед изменением сохраняется резервная копия таблицы в памяти — можно показать очистку и сразу откатить обратно.</span>
+            </div>
+            <div class="point">
+              <strong>Дельта и прозрачный SQL</strong>
+              <span>Интерфейс показывает разницу строк (например, 50 → 47) и точную выполненную SQL-команду.</span>
+            </div>
+            <div class="point">
+              <strong>Экспорт в CSV и JSON</strong>
+              <span>CSV сохраняется с UTF-8 BOM (\uFEFF), чтобы русский текст без иероглифов открывался в Excel.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <span>Снимки отката очищаются автоматически и скрыты из пользовательской схемы таблиц</span>
+        <span class="mono">applyCleaningAction · undoLastCleaning</span>
+      </div>
+    </section>
+
+    <!-- Слайд 7: SQL-редактор и EXPLAIN -->
+    <section class="slide" data-slide="7">
+      <div class="slide-top">
+        <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
+        <span class="slide-num">07 / 10</span>
       </div>
 
       <div class="grid-2">
         <div>
-          <span class="tag tag-soft">Вкладка 2</span>
-          <h2 style="margin-top: 12px;">SQL-редактор</h2>
-          <p class="sublead" style="margin-bottom: 16px;">
-            Полноценная аналитика по нескольким загруженным таблицам с автодополнением схемы.
+          <span class="tag tag-soft">Вкладка 2 · Аналитика</span>
+          <h2 style="margin-top: 10px;">SQL-редактор и план (EXPLAIN)</h2>
+          <p class="sublead" style="margin-bottom: 14px;">
+            Полноценные запросы с объединением таблиц, историей и просмотром плана оптимизатора.
           </p>
           <div class="points">
             <div class="point">
-              <strong>CodeMirror 6 + схема БД</strong>
-              <span>Подсказки таблиц и колонок, запуск по Ctrl+Enter, копирование и изменение высоты поля.</span>
+              <strong>CodeMirror 6 с автодополнением</strong>
+              <span>Подсказывает таблицы и поля из схемы, запускает запрос по Ctrl+Enter, поддерживает копирование и раскрытие окна.</span>
             </div>
             <div class="point">
-              <strong>Готовые пресеты и история</strong>
-              <span>JOIN между заказами и клиентами, агрегация, поиск NULL и возврат к прошлым запросам.</span>
+              <strong>Пресеты, история и сортировка</strong>
+              <span>Готовый JOIN заказов и клиентов, история последних 15 запросов, клиентская сортировка и пагинация по 50 строк.</span>
             </div>
             <div class="point">
-              <strong>Быстрая таблица результатов</strong>
-              <span>Таймер в мс, сортировка по клику на столбец и пагинация по 50 строк без зависания DOM.</span>
+              <strong>Кнопка «План» (EXPLAIN)</strong>
+              <span>Выводит физическое дерево выполнения DuckDB (HASH_JOIN, SEQ_SCAN, PROJECTION) для анализа запроса.</span>
             </div>
           </div>
         </div>
@@ -671,32 +850,32 @@
       </div>
     </section>
 
-    <!-- Слайд 6: Графики -->
-    <section class="slide" data-slide="6">
+    <!-- Слайд 8: Графики -->
+    <section class="slide" data-slide="8">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">06 / 07</span>
+        <span class="slide-num">08 / 10</span>
       </div>
 
       <div class="grid-2">
         <div>
-          <span class="tag tag-soft">Вкладка 3</span>
-          <h2 style="margin-top: 12px;">Визуализация</h2>
-          <p class="sublead" style="margin-bottom: 16px;">
-            Результат любого SQL-запроса сразу превращается в интерактивный график.
+          <span class="tag tag-soft">Вкладка 3 · Визуализация</span>
+          <h2 style="margin-top: 10px;">Построение графиков по выборке</h2>
+          <p class="sublead" style="margin-bottom: 14px;">
+            Результаты SQL-запроса сразу визуализируются на клиенте через Recharts.
           </p>
           <div class="points">
             <div class="point">
-              <strong>4 типа диаграмм (Recharts)</strong>
-              <span>Столбцы, линия, область и круговая диаграмма с автоматическим выбором числовых осей.</span>
+              <strong>4 типа диаграмм</strong>
+              <span>Столбцы, линейный график, область и круговая диаграмма с автоматическим определением числовых осей.</span>
             </div>
             <div class="point">
               <strong>Агрегация и сортировка</strong>
-              <span>Режимы Авто, Сумма, Среднее, Количество и сортировка по возрастанию или убыванию.</span>
+              <span>Режимы Авто, Сумма, Среднее, Количество или сырые строки; сортировка значений по возрастанию и убыванию.</span>
             </div>
             <div class="point">
-              <strong>Аккуратные шкалы</strong>
-              <span>Фильтр «Скрыть NULL» и компактные подписи крупных чисел на оси Y (тыс., млн).</span>
+              <strong>Фильтр «Скрыть NULL» и формат осей</strong>
+              <span>Пустые категории убираются в один клик, а крупные числа на оси Y форматируются компактно (тыс., млн).</span>
             </div>
           </div>
         </div>
@@ -707,46 +886,93 @@
       </div>
     </section>
 
-    <!-- Слайд 7: Итоги -->
-    <section class="slide" data-slide="7">
+    <!-- Слайд 9: Оптимизация, тесты и CI -->
+    <section class="slide" data-slide="9">
       <div class="slide-top">
         <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
-        <span class="slide-num">07 / 07</span>
+        <span class="slide-num">09 / 10</span>
       </div>
 
       <div>
-        <span class="tag">Итоги работы</span>
-        <h2 style="margin-top: 12px;">Что получилось в итоге</h2>
+        <span class="tag tag-soft">Инженерное качество</span>
+        <h2 style="margin-top: 10px;">Оптимизация сборки, тестирование и CI</h2>
         <p class="sublead">
-          Полностью клиентский инструмент для первичной очистки, SQL-анализа и визуализации данных.
+          Проект разбит на модули, покрыт тестами и оптимизирован для быстрой загрузки в браузере.
         </p>
 
-        <div class="grid-4" style="margin-top: 22px;">
-          <div class="card">
-            <div class="kpi-big">0</div>
-            <div class="card-title">Серверов</div>
-            <p class="card-text">Вся логика, SQL и парсинг работают локально в браузере.</p>
+        <div class="grid-3">
+          <div class="card card-dark">
+            <span class="card-num">Оптимизация бандла</span>
+            <div class="card-title">1.38 МБ → 53 кБ на старт</div>
+            <p class="card-text">
+              Вкладки SQL-редактора (CodeMirror) и Графиков (Recharts) грузятся лениво через React.lazy, а зависимости разделены по чанкам в Vite.
+            </p>
           </div>
+
           <div class="card">
-            <div class="kpi-big">9/9</div>
-            <div class="card-title">Тестов пройдено</div>
-            <p class="card-text">Юнит-тесты на SQL-экранирование, CSV/JSON и форматы.</p>
+            <span class="card-num">Модульные тесты</span>
+            <div class="card-title">10 из 10 тестов (node:test)</div>
+            <p class="card-text">
+              Проверяются экранирование SQL-идентификаторов, нормализация имён файлов, сериализация CSV/JSON, EXPLAIN и формат осей.
+            </p>
           </div>
+
           <div class="card">
-            <div class="kpi-big">3 PR</div>
-            <div class="card-title">Разработка на GitHub</div>
-            <p class="card-text">Отдельные ветки, код-ревью и слияние в main.</p>
-          </div>
-          <div class="card card-accent">
-            <div class="kpi-big">2 клика</div>
-            <div class="card-title">Готово к демо</div>
-            <p class="card-text">Встроенные таблицы orders и customers с реальными дефектами.</p>
+            <span class="card-num">Автоматизация GitHub</span>
+            <div class="card-title">GitHub Actions + Pull Requests</div>
+            <p class="card-text">
+              Workflow в .github/workflows/ci.yml запускает тесты, проверку типов TypeScript и сборку на каждый коммит и PR.
+            </p>
           </div>
         </div>
       </div>
 
       <div class="footer-note">
-        <span>Спасибо за внимание. Готов показать работу приложения и ответить на вопросы.</span>
+        <span>Команды проверки: npm test · npx tsc --noEmit · npm run build</span>
+        <span class="mono">Strict TypeScript · Zero Build Warnings</span>
+      </div>
+    </section>
+
+    <!-- Слайд 10: Итоги и демо -->
+    <section class="slide" data-slide="10">
+      <div class="slide-top">
+        <div class="brand"><span class="brand-dot"></span><span>Gridline</span></div>
+        <span class="slide-num">10 / 10</span>
+      </div>
+
+      <div>
+        <span class="tag">Итоги и демонстрация</span>
+        <h2 style="margin-top: 10px;">Что получилось в итоге</h2>
+        <p class="sublead">
+          Полностью автономный инструмент для первичной очистки, SQL-анализа и визуализации таблиц в браузере.
+        </p>
+
+        <div class="grid-4" style="margin-top: 18px;">
+          <div class="card">
+            <div class="kpi-big">0</div>
+            <div class="card-title">Серверов</div>
+            <p class="card-text">Локальная обработка CSV/JSON в памяти браузера.</p>
+          </div>
+          <div class="card">
+            <div class="kpi-big">10/10</div>
+            <div class="card-title">Тестов пройдено</div>
+            <p class="card-text">Покрытие утилит и проверка типов в CI.</p>
+          </div>
+          <div class="card">
+            <div class="kpi-big">53 кБ</div>
+            <div class="card-title">Стартовый JS</div>
+            <p class="card-text">Code-splitting и ленивая загрузка вкладок.</p>
+          </div>
+          <div class="card card-accent">
+            <div class="kpi-big">2 клика</div>
+            <div class="card-title">Демо-сценарий</div>
+            <p class="card-text">Очистка orders → JOIN с customers → EXPLAIN → График.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <span>Спасибо за внимание. Готов показать работу приложения вживую и ответить на вопросы.</span>
         <span class="mono">github.com/Awaydel/gridline</span>
       </div>
     </section>
