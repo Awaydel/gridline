@@ -27,7 +27,8 @@ export function parseNullPercentage(raw: unknown): number {
 export function sanitizeTableName(filename: string): string {
   const cleaned = filename
     .replace(/\.[^/.]+$/, '')
-    .replace(/[^a-zA-Z0-9_]/g, '_')
+    .replace(/[^a-zA-Z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
     .toLowerCase();
   return cleaned || 'uploaded_table';
 }
